@@ -1,0 +1,15 @@
+{
+  "id": "lantus-v36-storage-solostar-3ml",
+  "drug": "Lantus",
+  "source": "DailyMed",
+  "version": 36,
+  "set_id": "d5e07a0c-7e14-4756-9152-9fea485d654a",
+  "section": "16.2 Storage",
+  "presentation": "3 mL single-patient-use SoloStar prefilled pen",
+  "columns": {
+    "Not in-use (unopened) / Refrigerated / (36°F–46°F [2°C–8°C])": "Until expiration date",
+    "Not in-use (unopened) / Room Temperature / (up to 86°F [30°C])": "28 days",
+    "In-use (opened) / (see temperature below)": "28 days Room temperature only (Do not refrigerate)"
+  },
+  "source_url": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=998664"
+}

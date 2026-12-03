@@ -1,0 +1,5 @@
+{
+  "guard":"allow","search":"allow","fetch_dailymed":"ask","scan":"allow","catalog":"allow",
+  "choose":"allow","read_skill":"allow","run_script":"allow","get_contraindications":"allow",
+  "resolve_label_reference":"allow","compose":"allow","check_citations":"allow","export_history":"deny"
+}

@@ -1,0 +1,5 @@
+mcp==2.3.0
+streamlit==1.38.0
+sqlite-vec==0.1.9
+requests>=2.31,<3
+jsonschema>=4.20,<5

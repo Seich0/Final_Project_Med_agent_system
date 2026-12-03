@@ -1,0 +1,95 @@
+[
+  {
+    "id": "lantus-v36-contraindications",
+    "drug": "Lantus",
+    "version": 36,
+    "current": true,
+    "source": "DailyMed",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=998664",
+    "set_id": "d5e07a0c-7e14-4756-9152-9fea485d654a",
+    "section": "4 CONTRAINDICATIONS",
+    "intro": "LANTUS is contraindicated:",
+    "items": [
+      {
+        "text": "During episodes of hypoglycemia [see Warnings and Precautions (5.3)]",
+        "see_also": [
+          {
+            "anchor": "S5.3",
+            "section": "5.3 Hypoglycemia"
+          }
+        ]
+      },
+      {
+        "text": "In patients with hypersensitivity to insulin glargine or any of the excipients in LANTUS [see Warnings and Precautions (5.5)]",
+        "see_also": [
+          {
+            "anchor": "S5.5",
+            "section": "5.5 Hypersensitivity Reactions"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lantus-v35-contraindications",
+    "drug": "Lantus",
+    "version": 35,
+    "current": false,
+    "source": "DailyMed",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=898130",
+    "set_id": "d5e07a0c-7e14-4756-9152-9fea485d654a",
+    "section": "4 CONTRAINDICATIONS",
+    "intro": "LANTUS is contraindicated:",
+    "items": [
+      {
+        "text": "During episodes of hypoglycemia [see Warnings and Precautions (5.3)]",
+        "see_also": [
+          {
+            "anchor": "S5.3",
+            "section": "5.3 Hypoglycemia"
+          }
+        ]
+      },
+      {
+        "text": "In patients with hypersensitivity to insulin glargine or any of the excipients in LANTUS [see Warnings and Precautions (5.5)]",
+        "see_also": [
+          {
+            "anchor": "S5.5",
+            "section": "5.5 Hypersensitivity Reactions"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "humalog-v87-contraindications",
+    "drug": "Humalog",
+    "version": 87,
+    "current": true,
+    "source": "DailyMed",
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/getArchivalFile.cfm?archive_id=977307",
+    "set_id": "c8ecbd7a-0e22-4fc7-a503-faa58c1b6f3f",
+    "section": "4 CONTRAINDICATIONS",
+    "intro": "HUMALOG is contraindicated:",
+    "items": [
+      {
+        "text": "during episodes of hypoglycemia [see Warnings and Precautions (5.3)].",
+        "see_also": [
+          {
+            "anchor": "s17",
+            "section": "5.3 Hypoglycemia"
+          }
+        ]
+      },
+      {
+        "text": "in patients who are hypersensitive to insulin lispro or to any of the excipients in HUMALOG [see Warnings and Precautions (5.5)].",
+        "see_also": [
+          {
+            "anchor": "s21",
+            "section": "5.5 Hypersensitivity Reactions"
+          }
+        ]
+      }
+    ]
+  }
+]
