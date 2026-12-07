@@ -85,5 +85,3 @@ $env:PYTHONUTF8 = "1"
 ~~~
 
 Первый скрипт проверяет настоящее MCP-соединение и схемы. Второй строит отдельную временную БД, проходит семь вопросов с моделями и дополнительно проверяет запреты, лимит, недействительную ссылку, отказ в разрешении и отсутствие раздела. Добавьте `--save-demo` для обновления [демонстрационной трассы](demo.jsonl). Для проверки структуры обоих навыков используйте официальный `skills-ref validate skills/find-contraindications` и `skills-ref validate skills/find-drug-interactions`.
-
-Консольный запуск навыка взаимодействий: `.\.venv\Scripts\python.exe run_skill.py find-drug-interactions Humalog --partner fluoxetine`.
