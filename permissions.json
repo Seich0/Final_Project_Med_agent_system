@@ -1,5 +1,6 @@
 {
-  "guard":"allow","search":"allow","fetch_dailymed":"ask","scan":"allow","catalog":"allow",
-  "choose":"allow","read_skill":"allow","run_script":"allow","get_contraindications":"allow",
-  "resolve_label_reference":"allow","compose":"allow","check_citations":"allow","export_history":"deny"
+  "guard":"allow","search":"allow","fetch_dailymed":"ask","lookup_dailymed":"ask",
+  "select_label":"allow","read_dailymed":"allow","scan":"allow","catalog":"allow",
+  "choose":"allow","read_skill":"allow","run_script":"allow","get_available_strengths":"allow",
+  "get_package_info":"allow","read_interactions":"allow","compose":"allow","check_citations":"allow","export_history":"deny"
 }

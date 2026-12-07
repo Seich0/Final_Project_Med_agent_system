@@ -1,29 +1,35 @@
 """Локальный запуск навыка по выбранному препарату и фрагментам инструкции."""
 import argparse
-import asyncio
 import json
 import runpy
 from pathlib import Path
-from corpus import documents
-from mcp_client import URL, call_tool
+from corpus import documents, source
+from dailymed import imported_for
 
 ROOT = Path(__file__).resolve().parent
 SCRIPTS = {
     "find-contraindications": "get_items.py",
-    "follow-label-reference": "resolve_reference.py",
+    "find-drug-interactions": "find_interaction.py",
 }
 
 
 def run_skill(name, drug, fragment_ids=None, **options):
     if name not in SCRIPTS:
         raise ValueError("Неизвестный навык.")
-    rows = documents()
+    rows = documents() + imported_for(drug)
     # При подключении RAG передаются только ID из текущей поисковой выдачи.
-    matches = [
-        row for row in rows
-        if row["number"] == "4" and row["current"] and row["drug"].casefold() == drug.strip().casefold()
-        and (fragment_ids is None or row["id"] in fragment_ids)
-    ]
+    matches = []
+    for row in rows:
+        if not row["current"] or row["drug"].casefold() != drug.strip().casefold():
+            continue
+        if fragment_ids is not None and row["id"] not in fragment_ids:
+            continue
+        if name == "find-drug-interactions":
+            suitable = row["number"] == "7" and row.get("blocks")
+        else:
+            suitable = row["number"] == "4" and "items" in row or row.get("for_contraindications")
+        if suitable:
+            matches.append(row)
     if not matches:
         return {"status": "not_found", "message": "нет в базе"}
     if len(matches) > 1:
@@ -32,14 +38,7 @@ def run_skill(name, drug, fragment_ids=None, **options):
     row = matches[0]
     script = ROOT / "skills" / name / "scripts" / SCRIPTS[name]
     result = runpy.run_path(str(script))["run"](row, **options)
-    if "tool" in result:
-        try:
-            return asyncio.run(call_tool(result["tool"], result["arguments"]))
-        except (OSError, TimeoutError, ExceptionGroup) as exc:
-            return {"status": "connection_error", "message": f"Проверьте MCP-сервер по адресу {URL}.",
-                    "error": type(exc).__name__}
-    return {**result, "fragment_id": row["id"], "drug": row["drug"],
-            "version": row["version"], "section": row["section"], "source_url": row["source_url"]}
+    return {**result, **source(row)}
 
 
 if __name__ == "__main__":
@@ -49,11 +48,9 @@ if __name__ == "__main__":
         command = commands.add_parser(name)
         command.add_argument("drug", help="Название препарата, например Lantus или Humalog")
         command.add_argument("--fragment", action="append", help="Допустимый ID, можно повторить")
-        if name == "follow-label-reference":
-            choice = command.add_mutually_exclusive_group()
-            choice.add_argument("--topic", help="Тема или выдержка из пункта противопоказаний")
-            choice.add_argument("--item", type=int, help="Номер пункта в инструкции, начиная с 1")
+        if name == "find-drug-interactions":
+            command.add_argument("--partner", required=True, help="Второе вещество")
     args = parser.parse_args()
-    options = {"topic": args.topic, "item_number": args.item} if args.skill == "follow-label-reference" else {}
+    options = {"partner": args.partner} if args.skill == "find-drug-interactions" else {}
     print(json.dumps(run_skill(args.skill, args.drug, args.fragment, **options),
                      indent=2, ensure_ascii=False))

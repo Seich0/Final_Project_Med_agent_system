@@ -1,58 +1,89 @@
 """Отдельный локальный сервер. Запуск из первого терминала: python mcp_server.py."""
-from typing import Annotated, Any
+import re
+import json
+from decimal import Decimal
+from typing import Any, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.tools import Tool
-from pydantic import Field
 
-from corpus import documents
+from corpus import documents, source
+from dailymed import imported
 
 
 def current_fragment(fragment_id):
+    if fragment_id.startswith("dm-"):
+        return imported(fragment_id)
     return next((r for r in documents() if r["id"] == fragment_id and r["current"]), None)
 
 
-def source(row):
-    return {"fragment_id": row["id"], "drug": row["drug"], "version": row["version"],
-            "section": row["section"], "source_url": row["source_url"]}
+STRENGTH = re.compile(
+    r"^(?:injection:\s*)?(\d+(?:\.\d+)?)\s*(units/mL|mg/mL|mcg/mL|mg|mcg|g|%)"
+    r"(?=$|[\s,;(])(?!\s*(?:/|per\b))", re.I
+)
 
 
-def get_contraindications(fragment_id: str) -> dict[str, Any]:
-    """Вернуть все пункты противопоказаний актуальной инструкции в исходном порядке."""
+def get_available_strengths(fragment_id: str, form: Literal["all", "tablet", "suspension", "injection"] = "all") -> dict[str, Any]:
+    """Формы и дозировки выпуска из раздела 3 выбранной редакции."""
     row = current_fragment(fragment_id)
-    if row is None or row["number"] != "4":
-        return {"status": "not_found", "message": "нет в базе"}
-    items = [item["text"] for item in row["items"]]
-    if not items:
-        return {**source(row), "status": "not_found", "message": "В этом фрагменте нет перечня."}
-    linked = sum(bool(item["see_also"]) for item in row["items"])
-    return {**source(row), "status": "ok", "intro": row["intro"], "count": len(items), "items": items,
-            "linked": linked, "coverage_pct": round(100 * linked / len(items), 2), "spl_code": row["code"]}
+    if row is None or row["number"] != "3":
+        return {"status": "not_found"}
+    strengths = []
+    for line in row["text"].splitlines():
+        # Количество таблеток в пакете и объём флакона не являются дозировкой выпуска.
+        description = line.lower()
+        if "suspension" in description:
+            kind = "suspension"
+            label = "Порошок для суспензии" if "powder" in description else "Для суспензии"
+            if "tablet" in description:
+                label = "Таблетка для суспензии"
+        elif "tablet" in description:
+            kind, label = "tablet", "Таблетка"
+        elif "injection" in description:
+            kind, label = "injection", "Раствор для инъекций" if "solution" in description else "Инъекционная форма"
+        else:
+            continue
+        if form not in ("all", kind):
+            continue
+        # Читаем явно указанную дозировку в начале строки. Дальше могут идти
+        # другие числа: объём флакона, количество таблеток и маркировка.
+        match = STRENGTH.match(line.lstrip("• ").strip())
+        if match:
+            strengths.append({"form": label, "value": match[1], "unit": match[2], "source_line": line})
+    if not strengths and form != "all":
+        return {"status": "not_found"}
+    return {**source(row), "status": "ok", "strengths": strengths, "text": row["text"]}
 
 
-def resolve_label_reference(fragment_id: str, item_number: Annotated[int, Field(ge=1, strict=True)] | None = None) -> dict[str, Any]:
-    """Прочитать раздел по ID или разрешить ссылку из пункта противопоказаний (нумерация с единицы)."""
+def get_package_info(fragment_id: str, package: Literal["all", "pen", "vial", "cartridge"] = "all") -> dict[str, Any]:
+    """Строки таблицы упаковок и общий объём каждой коробки, если известны оба множителя."""
     row = current_fragment(fragment_id)
-    if row is None:
-        return {"status": "not_found", "message": "нет в базе"}
-    if item_number is None:
-        if "table" in row:
-            return {**source(row), "status":"ok", "table":row["table"], "notes":row["notes"]}
-        return {**source(row), "status":"ok", "text":row["text"], "spl_code":row["code"]}
-    if "items" not in row:
-        return {**source(row), "status":"not_found", "message":"В разделе нет перечня противопоказаний."}
-    if item_number > len(row["items"]):
-        return {**source(row), "status": "not_found", "message": "Пункт не найден."}
-    item = row["items"][item_number - 1]
-    result = {**source(row), "item_number": item_number, "item": item["text"]}
-    if not item.get("see_also"):
-        return {**result, "status": "no_reference", "message": "В пункте нет ссылки."}
-    return {**result, "status": "ok", "references": item["see_also"]}
+    if row is None or not row.get("table"):
+        return {"status": "not_found"}
+    table, packages = [], []
+    for entry in row["table"]:
+        description = next(iter(entry.values()))
+        if package != "all" and package not in description.lower():
+            continue
+        columns = {key.lower(): value for key, value in entry.items()}
+        volume = re.search(r"\b(\d+(?:\.\d+)?)\s*mL\b", columns.get("total volume", description), re.I)
+        count = re.fullmatch(r"(\d+)\s+(?:pens?|vials?|cartridges?)(?: per carton)?", columns.get("package size", "").strip(), re.I)
+        info = {"ndc": next((v for k,v in columns.items() if k.startswith("ndc")), None)}
+        if count:
+            info["count"] = int(count[1])
+        if volume and count:
+            info["unit_ml"] = float(volume[1])
+            info["total_ml"] = float(Decimal(volume[1]) * int(count[1]))
+        packages.append(info)
+        table.append(entry)
+    if not table:
+        return {"status": "not_found"}
+    return {**source(row), "status": "ok", "table": table, "packages": packages, "notes": row["notes"]}
 
 
 # Одна схема служит и для tools/list, и для проверки параметров при tools/call.
 tools = []
-for handler in (get_contraindications, resolve_label_reference):
+for handler in (get_available_strengths, get_package_info):
     tool = Tool.from_function(handler)
     arguments = tool.fn_metadata.arg_model
     arguments.model_config["extra"] = "forbid"
@@ -60,7 +91,16 @@ for handler in (get_contraindications, resolve_label_reference):
     tool.parameters = arguments.model_json_schema()
     tools.append(tool)
 
-server = MCPServer("DailyMed — инструкции к инсулинам", tools=tools)
+server = MCPServer("DailyMed — формы выпуска и упаковки", tools=tools)
+
+
+@server.resource("dailymed://interactions/{fragment_id}", mime_type="application/json")
+def interaction_resource(fragment_id: str) -> str:
+    """Ресурс возвращает текст и строки раздела 7 одной текущей редакции."""
+    row = current_fragment(fragment_id)
+    if not row or row.get("number") != "7" or not row.get("blocks"):
+        return json.dumps({"status":"not_found"})
+    return json.dumps({"fragment_id":row["id"], "blocks":row["blocks"]}, ensure_ascii=False)
 
 if __name__ == "__main__":
     server.run(transport="streamable-http", host="127.0.0.1", port=8765)
